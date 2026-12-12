@@ -1,5 +1,6 @@
 // apps/server/src/controllers/aiController.ts
 import type { NextFunction, Request, Response } from "express";
+import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import AICache from "../models/AICache.js";
 import Card from "../models/Card.js";
@@ -14,13 +15,15 @@ function getUserId(req: Request): string {
 
 /**
  * Build a stable cache key for explain/hint requests.
- * Lowercases, normalizes whitespace, and truncates to 256 chars.
+ * Hashes the full normalized prompt and scopes cached output to its user.
  */
-function mkKey(prefix: "explain" | "hint", s: string) {
-  const base = `${prefix}:${String(s || "")
+function mkKey(prefix: "explain" | "hint", s: string, userId: string) {
+  const normalized = String(s || "")
     .trim()
-    .toLowerCase()}`.replace(/\s+/g, " ");
-  return base.length > 256 ? base.slice(0, 256) : base;
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const digest = createHash("sha256").update(normalized).digest("hex");
+  return `${userId}:${prefix}:${digest}`;
 }
 
 function extractCardText(card: any) {
@@ -34,10 +37,7 @@ function extractCardText(card: any) {
  */
 async function userOwnsDeck(deckId: string, userId: string) {
   if (!isValidObjectId(deckId)) return false;
-  return !!(await Deck.exists({
-    _id: deckId,
-    $or: [{ user: userId }, { owner: userId }],
-  }));
+  return !!(await Deck.exists({ _id: deckId, owner: userId }));
 }
 
 /**
@@ -79,7 +79,7 @@ export async function postExplain(req: Request, res: Response, next: NextFunctio
       return res.status(400).json({ error: "text or cardId required" });
     }
 
-    const key = mkKey("explain", text);
+    const key = mkKey("explain", text, getUserId(req));
     const hit = (await AICache.findOne({ key }, { value: 1, _id: 0 }).lean()) as any | null;
 
     if (hit) {
@@ -136,7 +136,7 @@ export async function postHint(req: Request, res: Response, next: NextFunction) 
         `Question: ${front}`;
     }
 
-    const key = mkKey("hint", text);
+    const key = mkKey("hint", text, user);
     const hit = (await AICache.findOne({ key }, { value: 1, _id: 0 }).lean()) as any | null;
 
     if (hit) {

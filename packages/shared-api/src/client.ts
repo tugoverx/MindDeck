@@ -100,12 +100,16 @@ export async function apiListDecks(token: string) {
   return Array.isArray(res.items) ? res.items : [];
 }
 
-export async function apiCreateDeck(token: string, title: string) {
+export async function apiCreateDeck(
+  token: string,
+  title: string,
+  source: "manual" | "ai" = "manual",
+) {
   return request<Deck>(
     "/decks",
     {
       method: "POST",
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, source }),
     },
     token,
   );
@@ -243,14 +247,17 @@ export async function apiGetReviewQueue(
 
 export type ReviewAnswerPayload = {
   cardId: string;
-  quality: 0 | 1 | 2 | 3;
+  quality: 0 | 3 | 4 | 5;
 };
 
 export async function apiAnswerReview(
   token: string,
   payload: ReviewAnswerPayload,
 ) {
-  return request<{ nextDue: string }>(
+  return request<{
+    updated: boolean;
+    sm2: { reps: number; interval: number; ease: number; due: string };
+  }>(
     "/reviews/answer",
     {
       method: "POST",

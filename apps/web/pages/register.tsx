@@ -70,6 +70,8 @@ export default function RegisterPage() {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
+              minLength={2}
+              maxLength={50}
               required
               className="w-full text-sm"
             />
@@ -96,6 +98,7 @@ export default function RegisterPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
               required
               className="w-full text-sm"
             />

@@ -57,7 +57,7 @@ function ReviewInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, deckIdStr]);
 
-  const answer = async (quality: 0 | 1 | 2 | 3) => {
+  const answer = async (quality: 0 | 3 | 4 | 5) => {
     if (!token || !card) return;
 
     const cardId =
@@ -255,13 +255,13 @@ function ReviewInner() {
           <button type="button" onClick={() => answer(0)}>
             Again
           </button>
-          <button type="button" onClick={() => answer(1)}>
+          <button type="button" onClick={() => answer(3)}>
             Hard
           </button>
-          <button type="button" onClick={() => answer(2)}>
+          <button type="button" onClick={() => answer(4)}>
             Good
           </button>
-          <button type="button" onClick={() => answer(3)}>
+          <button type="button" onClick={() => answer(5)}>
             Easy
           </button>
         </div>

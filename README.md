@@ -83,6 +83,8 @@ npm run dev:web
 
 The server typically runs on port **5000** and the web app on **3000**. To start the mobile app, run `npm run dev:mobile` and set its API URL to a reachable host (use your computer's LAN IP when testing on a physical device).
 
+For mobile, set `EXPO_PUBLIC_API_URL` to that reachable API URL (for example, `http://192.168.1.10:5000`); the default `localhost` URL works only when the app and API share a host.
+
 ## API at a glance
 
 | Area | Endpoints |

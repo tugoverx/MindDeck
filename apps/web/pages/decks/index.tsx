@@ -11,8 +11,8 @@ import { AppLayout } from "../../src/components/AppLayout";
 import { RequireAuth } from "../../src/components/RequireAuth";
 import { useAuth } from "../../src/context/AuthContext";
 
-function formatNextReviewLabel(dueIso?: string | null) {
-  if (!dueIso) return "No cards yet";
+function formatNextReviewLabel(dueIso: string | null, cardCount: number) {
+  if (!dueIso) return cardCount > 0 ? "No cards due" : "No cards yet";
 
   const due = new Date(dueIso);
   if (Number.isNaN(due.getTime())) return "Scheduled";
@@ -118,20 +118,16 @@ function DeckListInner() {
       try {
         const entries = await Promise.all(
           decks.map(async (deck) => {
-            try {
-              const res = await apiGetReviewQueue(token, 1, deck._id);
-              const first = res.items[0];
+            const res = await apiGetReviewQueue(token, 1, deck._id);
+            const first = res.items[0];
 
-              if (!first) return [deck._id, null] as const;
+            if (!first) return [deck._id, null] as const;
 
-              const sm2 = (first as any).sm2;
-              const dueIso: string | null =
-                sm2 && typeof sm2.due === "string" ? sm2.due : null;
+            const sm2 = (first as any).sm2;
+            const dueIso: string | null =
+              sm2 && typeof sm2.due === "string" ? sm2.due : null;
 
-              return [deck._id, dueIso] as const;
-            } catch {
-              return [deck._id, null] as const;
-            }
+            return [deck._id, dueIso] as const;
           }),
         );
 
@@ -142,8 +138,10 @@ function DeckListInner() {
           map[id] = due;
         }
         setNextDueMap(map);
-      } catch {
-        // ignore global failure; individual decks already handled
+      } catch (e: any) {
+        if (!cancelled) {
+          setError(e.message || "Failed to load review schedule");
+        }
       }
     };
 
@@ -229,7 +227,7 @@ function DeckListInner() {
         >
           {sortedDecks.map((deck) => {
             const nextDueIso = nextDueMap[deck._id] ?? null;
-            const label = formatNextReviewLabel(nextDueIso);
+            const label = formatNextReviewLabel(nextDueIso, deck.cardCount ?? 0);
 
             return (
               <li key={deck._id}>

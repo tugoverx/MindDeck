@@ -24,10 +24,7 @@ async function findOwnedDeckOrThrow(id: string, userId: string) {
     throw new ApiError(400, "BAD_REQUEST", "Invalid deck id");
   }
 
-  const deck = await Deck.findOne({
-    _id: id,
-    $or: [{ user: userId }, { owner: userId }],
-  }).lean();
+  const deck = await Deck.findOne({ _id: id, owner: userId }).lean();
 
   if (!deck) {
     // Don't leak existence vs ownership; 404 is fine
@@ -56,10 +53,7 @@ export async function createDeck(req: Request, res: Response, next: NextFunction
     const userId = requireUser(req);
 
     // Enforce per‑user unique title
-    const existing = await Deck.findOne({
-      title: normalizedTitle,
-      $or: [{ user: userId }, { owner: userId }],
-    })
+    const existing = await Deck.findOne({ title: normalizedTitle, owner: userId })
       .select("_id")
       .lean();
 
@@ -69,8 +63,6 @@ export async function createDeck(req: Request, res: Response, next: NextFunction
 
     const deck = await Deck.create({
       title: normalizedTitle,
-      // Set both for backward compatibility with older code/tests
-      user: userId,
       owner: userId,
       // only treat explicit "ai" as AI; everything else/manual/undefined = "manual"
       source: source === "ai" ? "ai" : "manual",
@@ -91,9 +83,7 @@ export async function listDecks(req: Request, res: Response, next: NextFunction)
     const userId = requireUser(req);
 
     // 1) find all decks of this user
-    const decks = await Deck.find({
-      $or: [{ user: userId }, { owner: userId }],
-    }).sort({ createdAt: -1, _id: -1 });
+    const decks = await Deck.find({ owner: userId }).sort({ createdAt: -1, _id: -1 });
 
     const deckIds = decks.map((d) => d._id);
 

@@ -23,12 +23,18 @@ const mammoth = require("mammoth") as typeof import("mammoth");
 // ---- Router & OpenAI client ----
 const router = Router();
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+let openai: OpenAI | null = null;
 
-// use a chat model that supports JSON output
-const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+function getOpenAIClient() {
+  if (!openai) {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
+    openai = new OpenAI({ apiKey });
+  }
+  return openai;
+}
+
+const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 // ---- Multer for in-memory uploads ----
 const upload = multer({
@@ -80,7 +86,7 @@ Text:
 """${text}"""
 `.trim();
 
-  const completion = await openai.chat.completions.create({
+  const completion = await getOpenAIClient().chat.completions.create({
     model: MODEL,
     response_format: { type: "json_object" },
     messages: [
@@ -100,13 +106,25 @@ Text:
   let parsed: any;
   try {
     parsed = JSON.parse(raw);
-  } catch (e) {
-    console.error("DEBUG /ai generate JSON parse error:", e, raw);
+  } catch {
     throw new Error("Model did not return valid JSON");
   }
 
-  const cards = Array.isArray(parsed?.cards) ? parsed.cards : [];
-  return cards as { front: string; back: string }[];
+  const cards: unknown[] = Array.isArray(parsed?.cards) ? parsed.cards : [];
+  return cards
+    .filter(
+      (card): card is { front: string; back: string } =>
+        typeof card === "object" &&
+        card !== null &&
+        "front" in card &&
+        typeof card.front === "string" &&
+        !!card.front.trim() &&
+        "back" in card &&
+        typeof card.back === "string" &&
+        !!card.back.trim()
+    )
+    .slice(0, safeNum)
+    .map((card) => ({ front: card.front.trim(), back: card.back.trim() }));
 }
 
 /**

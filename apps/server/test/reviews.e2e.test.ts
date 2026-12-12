@@ -29,20 +29,14 @@ describe("Reviews E2E (SM-2)", () => {
     await auth();
 
     // create deck and card
-    const d = await request(app)
-      .post("/decks")
-      .set(headers)
-      .send({ title: "SRS Deck" });
+    const d = await request(app).post("/decks").set(headers).send({ title: "SRS Deck" });
     deckId = d.body.id || d.body._id;
 
-    const c = await request(app)
-      .post("/cards")
-      .set(headers)
-      .send({
-        deckId,
-        front: "What is Big-O of binary search?",
-        back: "O(log n)",
-      });
+    const c = await request(app).post("/cards").set(headers).send({
+      deckId,
+      front: "What is Big-O of binary search?",
+      back: "O(log n)",
+    });
     cardId = c.body.id || c.body._id;
 
     // force card due now for queue
@@ -68,6 +62,11 @@ describe("Reviews E2E (SM-2)", () => {
     expect(res.status).toBe(200);
     expect(res.body.count).toBeGreaterThan(0);
     expect(res.body.items[0]._id).toBeDefined();
+  });
+
+  it("rejects an invalid deck filter instead of returning the global queue", async () => {
+    const res = await request(app).get("/reviews/queue?deckId=not-an-id").set(headers);
+    expect(res.status).toBe(400);
   });
 
   it("advances SM-2 on correct answer", async () => {
@@ -103,5 +102,16 @@ describe("Reviews E2E (SM-2)", () => {
     expect(res.status).toBe(200);
     expect(res.body.sm2.reps).toBe(0);
     expect(res.body.sm2.interval).toBe(1);
+  });
+
+  it("reports review activity and due cards from the same card state", async () => {
+    const res = await request(app).get("/stats/overview").set(headers);
+    expect(res.status).toBe(200);
+    expect(res.body.reviewedToday).toBeGreaterThanOrEqual(3);
+    expect(res.body.accuracy).toBeCloseTo(2 / 3);
+    expect(res.body.streakDays).toBe(1);
+    expect(res.body.byDeck).toEqual([
+      expect.objectContaining({ deckId, reviewedToday: expect.any(Number) }),
+    ]);
   });
 });

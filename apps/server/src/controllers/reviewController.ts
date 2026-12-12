@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import mongoose from "mongoose";
 import { ApiError } from "../middleware/error.js";
 import Card from "../models/Card.js";
+import ReviewState from "../models/ReviewState.js";
 import { advanceSm2, type Sm2State } from "../services/sm2Service.js";
 
 const { isValidObjectId } = mongoose;
@@ -31,7 +32,10 @@ export async function getQueue(req: Request, res: Response, next: NextFunction) 
 
     const matchBase: any = { owner };
 
-    if (deckId && isValidObjectId(deckId)) {
+    if (deckId && !isValidObjectId(deckId)) {
+      throw new ApiError(400, "BAD_REQUEST", "Invalid deckId");
+    }
+    if (deckId) {
       matchBase.deck = deckId;
     }
 
@@ -64,7 +68,7 @@ export async function answerReview(req: Request, res: Response, next: NextFuncti
       throw new ApiError(400, "BAD_REQUEST", "Invalid cardId");
     }
 
-    const card = await Card.findOne({ _id: cardId, owner }).populate("deck", "owner _id").exec();
+    const card = await Card.findOne({ _id: cardId, owner }).exec();
 
     if (!card) {
       throw new ApiError(404, "NOT_FOUND", "Card not found");
@@ -77,9 +81,18 @@ export async function answerReview(req: Request, res: Response, next: NextFuncti
       due: (card as any).sm2?.due ?? new Date(),
     };
 
-    const nextState = advanceSm2(current, Number(quality));
+    const reviewedAt = new Date();
+    const numericQuality = Number(quality);
+    const nextState = advanceSm2(current, numericQuality, reviewedAt);
     (card as any).sm2 = nextState;
     await card.save();
+    await ReviewState.create({
+      user: owner,
+      card: card._id,
+      deck: card.deck,
+      quality: numericQuality,
+      reviewedAt,
+    });
 
     return res.json({ updated: true, sm2: nextState });
   } catch (e) {

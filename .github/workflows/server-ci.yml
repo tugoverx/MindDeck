@@ -4,10 +4,20 @@ on:
   push:
     paths:
       - "apps/server/**"
+      - "apps/web/**"
+      - "apps/mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/server-ci.yml"
   pull_request:
     paths:
       - "apps/server/**"
+      - "apps/web/**"
+      - "apps/mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/server-ci.yml"
 
 jobs:
@@ -23,15 +33,18 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            apps/server/package-lock.json
 
       - name: Install deps (root, using workspaces)
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Run server tests
         run: npm test -w apps/server
         env:
           NODE_ENV: test
           JWT_SECRET: testsecret
+
+      - name: Typecheck all apps
+        run: npm run typecheck
