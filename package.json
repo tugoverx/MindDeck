@@ -10,8 +10,8 @@
     "dev:server": "npm run dev -w apps/server",
     "dev:web": "npm run dev -w apps/web",
     "dev:mobile": "npm start -w apps/mobile",
-    "lint": "echo 'add linters per app'",
-    "typecheck": "echo 'add TS build per app'"
+    "lint": "npm run lint -w apps/server && npm run lint -w apps/web",
+    "typecheck": "npm run typecheck -w apps/server && npm run typecheck -w apps/web && npm run typecheck -w apps/mobile"
   },
   "devDependencies": {
     "@expo/server": "^0.7.5",

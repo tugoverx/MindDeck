@@ -40,7 +40,7 @@ export async function register(req: Request, res: Response) {
       token,
       user: {
         id: String(user._id),
-        username: user.username,
+        username: user.username || user.email.split("@")[0],
         email: user.email,
       },
     });
@@ -75,7 +75,7 @@ export async function login(req: Request, res: Response) {
       token,
       user: {
         id: String(user._id),
-        username: user.username,
+        username: user.username || user.email.split("@")[0],
         email: user.email,
       },
     });

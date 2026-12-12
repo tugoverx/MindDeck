@@ -6,13 +6,15 @@ import path from "node:path";
 let mongo: MongoMemoryServer | null = null;
 
 export async function setupTestDB() {
-  const downloadDir = path.join(
-    process.cwd(),
-    "apps",
-    "server",
-    ".cache",
-    "mongodb-binaries"
-  );
+  mongoose.set("strictQuery", true);
+
+  const testUri = process.env.MONGO_TEST_URI;
+  if (testUri) {
+    await mongoose.connect(testUri, { dbName: "minddeck_test" });
+    return;
+  }
+
+  const downloadDir = path.join(process.cwd(), "apps", "server", ".cache", "mongodb-binaries");
   fs.mkdirSync(downloadDir, { recursive: true });
 
   mongo = await MongoMemoryServer.create({

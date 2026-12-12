@@ -36,10 +36,7 @@ describe("Minddeck E2E", () => {
   });
 
   it("Deck & Card CRUD with ownership + timestamps", async () => {
-    const d = await request(app)
-      .post("/decks")
-      .set(headers)
-      .send({ title: "Algorithms" });
+    const d = await request(app).post("/decks").set(headers).send({ title: "Algorithms" });
     expect(d.status).toBe(201);
     const deckId = d.body._id;
 
@@ -55,10 +52,7 @@ describe("Minddeck E2E", () => {
     expect(Array.isArray(list.body)).toBe(true);
     expect(list.body.length).toBe(1);
 
-    const upd = await request(app)
-      .put(`/cards/${cardId}`)
-      .set(headers)
-      .send({ back: "A+" });
+    const upd = await request(app).put(`/cards/${cardId}`).set(headers).send({ back: "A+" });
     expect(upd.status).toBe(200);
     expect(upd.body.back).toBe("A+");
     expect(new Date(upd.body.updatedAt).getTime()).toBeGreaterThan(
@@ -72,31 +66,50 @@ describe("Minddeck E2E", () => {
     expect(delDeck.status).toBe(200);
 
     const after = await request(app).get(`/cards/${deckId}`).set(headers);
-    expect(after.status).toBe(403);
+    expect(after.status).toBe(404);
   });
 
   it("rejects invalid ids and duplicate deck title", async () => {
     const bad = await request(app).get("/decks/abc").set(headers);
     expect(bad.status).toBe(400);
 
-    const r1 = await request(app)
-      .post("/decks")
-      .set(headers)
-      .send({ title: "Dup" });
+    const r1 = await request(app).post("/decks").set(headers).send({ title: "Dup" });
     expect(r1.status).toBe(201);
-    const r2 = await request(app)
-      .post("/decks")
-      .set(headers)
-      .send({ title: "Dup" });
+    const r2 = await request(app).post("/decks").set(headers).send({ title: "Dup" });
     expect(r2.status).toBe(409);
   });
 });
 
+it("does not allow another user to create or list cards in a deck", async () => {
+  const deck = await request(app).post("/decks").set(headers).send({ title: "Private deck" });
+  const deckId = deck.body._id;
+
+  const registered = await request(app)
+    .post("/auth/register")
+    .send({ username: "other", email: "other@test.com", password: "Passw0rd!" });
+  expect(registered.status).toBe(201);
+  const otherHeaders = { Authorization: `Bearer ${registered.body.token}` };
+
+  const getDeck = await request(app).get(`/decks/${deckId}`).set(otherHeaders);
+  expect(getDeck.status).toBe(404);
+  const deleteDeck = await request(app).delete(`/decks/${deckId}`).set(otherHeaders);
+  expect(deleteDeck.status).toBe(404);
+
+  const create = await request(app)
+    .post("/cards")
+    .set(otherHeaders)
+    .send({ deckId, front: "Private", back: "Answer" });
+  expect(create.status).toBe(404);
+
+  const list = await request(app).get(`/cards/${deckId}`).set(otherHeaders);
+  expect(list.status).toBe(404);
+
+  const stillOwned = await request(app).get(`/decks/${deckId}`).set(headers);
+  expect(stillOwned.status).toBe(200);
+});
+
 it("lists cards with pagination", async () => {
-  const deck = await request(app)
-    .post("/decks")
-    .set(headers)
-    .send({ title: "P" });
+  const deck = await request(app).post("/decks").set(headers).send({ title: "P" });
   const deckId = deck.body.id ?? deck.body._id;
 
   for (let i = 0; i < 25; i++) {
@@ -106,9 +119,7 @@ it("lists cards with pagination", async () => {
       .send({ deckId, front: `Q${i}`, back: `A${i}` });
   }
 
-  const page1 = await request(app)
-    .get(`/cards?deck=${deckId}&limit=10`)
-    .set(headers);
+  const page1 = await request(app).get(`/cards?deck=${deckId}&limit=10`).set(headers);
   expect(page1.status).toBe(200);
   expect(page1.body.items.length).toBe(10);
   expect(page1.body.nextCursor).toBeTruthy();
@@ -123,5 +134,6 @@ it("lists cards with pagination", async () => {
     .get(`/cards?deck=${deckId}&limit=10&cursor=${page2.body.nextCursor}`)
     .set(headers);
   expect(page3.status).toBe(200);
-  expect(page3.body.items.length).toBeLessThanOrEqual(10);
+  expect(page3.body.items).toHaveLength(5);
+  expect(page3.body.nextCursor).toBeNull();
 });

@@ -8,7 +8,6 @@ const AICacheSchema = new Schema(
   { timestamps: true }
 );
 
-// If you want TTL later, uncomment:
-// AICacheSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 7 });
+AICacheSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 7 });
 
 export default mongoose.models.AICache || model("AICache", AICacheSchema);

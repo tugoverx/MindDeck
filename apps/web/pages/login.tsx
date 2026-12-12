@@ -9,8 +9,8 @@ export default function LoginPage() {
   const { login, loading, user } = useAuth();
   const router = useRouter();
 
-  const [email, setEmail] = useState("tugo@test.com");
-  const [password, setPassword] = useState("Passw0rd!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   // If already logged in → go to decks
@@ -101,11 +101,6 @@ export default function LoginPage() {
           >
             Create one
           </Link>
-        </p>
-
-        <p className="mt-3 text-[11px] text-slate-500 text-center">
-          Test account:{" "}
-          <span className="font-mono">tugo@test.com / Passw0rd!</span>
         </p>
       </div>
     </div>

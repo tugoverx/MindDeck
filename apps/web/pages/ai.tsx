@@ -80,7 +80,7 @@ function AIGeneratorInner() {
 
     try {
       const title = deckTitle.trim() || "AI deck";
-      const deck = await apiCreateDeck(token, title);
+      const deck = await apiCreateDeck(token, title, "ai");
 
       for (const c of generated) {
         await apiCreateCard(token, {
