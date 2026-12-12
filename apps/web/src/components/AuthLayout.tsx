@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 type AuthLayoutProps = {
@@ -19,9 +20,7 @@ export function AuthLayout({
     <div className="auth-page">
       <header className="auth-topbar">
         <Link className="brand" href="/" aria-label="MindDeck home">
-          <span className="brand-mark" aria-hidden="true">
-            M
-          </span>
+          <BrandMark />
           <span>minddeck</span>
         </Link>
         <ThemeToggle />

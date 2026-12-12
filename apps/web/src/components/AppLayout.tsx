@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import type { ReactNode } from "react";
 import { useAuth } from "../context/AuthContext";
+import { BrandMark } from "./BrandMark";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -18,9 +19,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       <header className="app-header">
         <div className="app-header-inner">
           <Link className="brand" href="/decks" aria-label="MindDeck decks">
-            <span className="brand-mark" aria-hidden="true">
-              M
-            </span>
+            <BrandMark />
             <span>minddeck</span>
           </Link>
 
