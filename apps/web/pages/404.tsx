@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "../src/components/BrandMark";
 import { ThemeToggle } from "../src/components/ThemeToggle";
 
 export default function NotFoundPage() {
@@ -6,9 +7,7 @@ export default function NotFoundPage() {
     <div className="auth-page">
       <header className="auth-topbar">
         <Link className="brand" href="/" aria-label="MindDeck home">
-          <span className="brand-mark" aria-hidden="true">
-            M
-          </span>
+          <BrandMark />
           <span>minddeck</span>
         </Link>
         <ThemeToggle />

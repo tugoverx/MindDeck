@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
+import { BrandMark } from "../src/components/BrandMark";
 import { ThemeToggle } from "../src/components/ThemeToggle";
 import { useAuth } from "../src/context/AuthContext";
 
@@ -18,9 +19,7 @@ export default function LandingPage() {
     <div className="landing-page">
       <header className="marketing-header">
         <Link className="brand" href="/" aria-label="MindDeck home">
-          <span className="brand-mark" aria-hidden="true">
-            M
-          </span>
+          <BrandMark />
           <span>minddeck</span>
         </Link>
         <div className="marketing-actions">
