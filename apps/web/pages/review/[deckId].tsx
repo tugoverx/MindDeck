@@ -1,4 +1,3 @@
-// apps/web/pages/review/[deckId].tsx
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import {
@@ -23,7 +22,6 @@ function ReviewInner() {
   const [error, setError] = useState("");
   const [resetting, setResetting] = useState(false);
 
-  // normalize deck id
   const deckIdStr = typeof deckId === "string" ? deckId : "";
 
   const loadNext = async () => {
@@ -72,10 +70,7 @@ function ReviewInner() {
     }
 
     try {
-      await apiAnswerReview(token, {
-        cardId,
-        quality,
-      });
+      await apiAnswerReview(token, { cardId, quality });
       await loadNext();
     } catch (e: any) {
       setError(e.message || "Failed to submit answer");
@@ -98,174 +93,147 @@ function ReviewInner() {
   };
 
   if (!deckIdStr) {
-    return <p style={{ padding: "2rem" }}>Missing deck id.</p>;
+    return (
+      <main className="page-main">
+        <p className="alert" role="alert">
+          Missing deck id.
+        </p>
+      </main>
+    );
   }
 
-  if (loading) return <p style={{ padding: "2rem" }}>Loading...</p>;
+  if (loading) {
+    return <main className="loading-state">Preparing your next card...</main>;
+  }
 
-  if (error)
+  if (error) {
     return (
       <main className="page-main">
         <button
+          className="back-link"
           type="button"
           onClick={() => router.push(`/decks/${deckIdStr}`)}
-          style={{
-            marginBottom: "1rem",
-            color: "#0f172a",
-            background: "transparent",
-            border: "none",
-            cursor: "pointer",
-            fontSize: "0.9rem",
-          }}
         >
           ← Back to deck
         </button>
-        <p style={{ color: "red", marginBottom: "1rem" }}>{error}</p>
-        <button type="button" onClick={loadNext}>
-          Retry
-        </button>
+        <div className="review-wrap">
+          <span className="eyebrow">Study session</span>
+          <h1>We hit a pause</h1>
+          <p className="alert" role="alert">
+            {error}
+          </p>
+          <button className="btn btn-primary" type="button" onClick={loadNext}>
+            Try again
+          </button>
+        </div>
       </main>
     );
+  }
 
-  if (done)
+  if (done) {
     return (
       <main className="page-main">
         <button
+          className="back-link"
           type="button"
           onClick={() => router.push(`/decks/${deckIdStr}`)}
-          style={{
-            marginBottom: "1rem",
-            color: "#0f172a",
-            background: "transparent",
-            border: "none",
-            cursor: "pointer",
-            fontSize: "0.9rem",
-          }}
         >
           ← Back to deck
         </button>
-        <h1 style={{ marginBottom: "0.5rem", color: "#0f172a" }}>
-          All done 🎉
-        </h1>
-        <p style={{ color: "#475569" }}>
-          No more cards to review in this deck right now.
-        </p>
-        <button
-          type="button"
-          onClick={onResetDeck}
-          disabled={resetting}
-          style={{
-            marginTop: "1rem",
-            padding: "0.6rem 1.2rem",
-            borderRadius: 999,
-            border: "1px solid #e5e7eb",
-            background:
-              "linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #22c55e 100%)",
-            color: "#ffffff",
-            fontWeight: 600,
-            cursor: resetting ? "default" : "pointer",
-          }}
-        >
-          {resetting ? "Resetting..." : "Review this deck again now"}
-        </button>
+        <section className="empty-state review-wrap">
+          <span className="empty-icon" aria-hidden="true">
+            ✦
+          </span>
+          <span className="eyebrow">Session complete</span>
+          <h1>All caught up.</h1>
+          <p>No more cards to review in this deck right now.</p>
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={onResetDeck}
+            disabled={resetting}
+          >
+            {resetting ? "Resetting..." : "Review this deck again"}
+          </button>
+        </section>
       </main>
     );
+  }
 
-  if (!card) return <p style={{ padding: "2rem" }}>No card.</p>;
+  if (!card) {
+    return (
+      <main className="page-main">
+        <p className="muted">No card available.</p>
+      </main>
+    );
+  }
 
   return (
     <main className="page-main">
       <button
+        className="back-link"
         type="button"
         onClick={() => router.push("/decks")}
-        style={{
-          marginBottom: "1rem",
-          padding: "0.35rem 0.85rem",
-          borderRadius: 999,
-          border: "1px solid #e5e7eb",
-          backgroundColor: "#f9fafb",
-          color: "#0f172a",
-          cursor: "pointer",
-          fontSize: "0.85rem",
-        }}
       >
         ← Back to decks
       </button>
 
-      <h1
-        style={{
-          marginBottom: "1rem",
-          fontSize: "1.5rem",
-          color: "#0f172a",
-        }}
-      >
-        Review
-      </h1>
+      <div className="review-wrap" aria-live="polite">
+        <div className="review-progress">Focused practice · One card at a time</div>
+        <section className="review-stage">
+          <span className="review-label">Recall</span>
+          <div className="review-question">{card.front}</div>
+          {showBack && (
+            <div className="review-answer">
+              <span className="review-label">Answer</span>
+              <div>{card.back}</div>
+            </div>
+          )}
+        </section>
 
-      <div
-        style={{
-          borderRadius: 12,
-          padding: "1.75rem 1.5rem",
-          border: "1px solid #e5e7eb",
-          background: "#ffffff",
-          boxShadow: "0 4px 12px rgba(15,23,42,0.05)",
-          minHeight: 160,
-        }}
-      >
-        <p
-          style={{
-            fontSize: "1.1rem",
-            marginBottom: "1rem",
-            color: "#0f172a",
-          }}
-        >
-          <strong>Q:</strong> {card.front}
-        </p>
-
-        {showBack && (
-          <p
-            style={{
-              fontSize: "1rem",
-              color: "#1f2937",
-              marginTop: "0.5rem",
-            }}
-          >
-            <strong>A:</strong> {card.back}
-          </p>
+        {!showBack ? (
+          <div className="review-actions">
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => setShowBack(true)}
+            >
+              Show answer
+            </button>
+          </div>
+        ) : (
+          <div className="review-actions" aria-label="Rate your recall">
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => answer(0)}
+            >
+              Again
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => answer(3)}
+            >
+              Hard
+            </button>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => answer(4)}
+            >
+              Good
+            </button>
+            <button
+              className="btn btn-secondary"
+              type="button"
+              onClick={() => answer(5)}
+            >
+              Easy
+            </button>
+          </div>
         )}
       </div>
-
-      {!showBack ? (
-        <button
-          type="button"
-          style={{ marginTop: "1rem" }}
-          onClick={() => setShowBack(true)}
-        >
-          Show answer
-        </button>
-      ) : (
-        <div
-          style={{
-            marginTop: "1rem",
-            display: "flex",
-            gap: "0.5rem",
-            flexWrap: "wrap",
-          }}
-        >
-          <button type="button" onClick={() => answer(0)}>
-            Again
-          </button>
-          <button type="button" onClick={() => answer(3)}>
-            Hard
-          </button>
-          <button type="button" onClick={() => answer(4)}>
-            Good
-          </button>
-          <button type="button" onClick={() => answer(5)}>
-            Easy
-          </button>
-        </div>
-      )}
     </main>
   );
 }
